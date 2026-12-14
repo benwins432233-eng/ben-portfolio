@@ -9,7 +9,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { getPortfolioState, type Project } from '@/lib/portfolioStore';
 import './App.css';
+import Admin from './Admin';
 
 // Navigation Component
 function Navigation({ isDark, toggleTheme }: { isDark: boolean; toggleTheme: () => void }) {
@@ -493,67 +502,18 @@ function SkillsSection() {
 
 // Projects Section
 function ProjectsSection() {
-  const projects = [
-    {
-      title: 'E-Shop Premium',
-      description: 'Plateforme e-commerce moderne avec panier dynamique, commandes flexibles et rapides, et tableau de bord administrateur.',
-      image: '/images/vannys.png',
-      tags: ['Next.js', 'Mobile Money', 'React', 'MySql'],
-      demoUrl: 'https://vannystouch.vercel.app',
-      githubUrl: 'https://github.com/benwins432233-eng/vannys-frontend',
-      status: 'completed',
-    },
+  const [portfolio, setPortfolio] = useState(() => getPortfolioState());
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-    {
-      title: 'ESAM',
-      description: "Site Institutionnel - Ecole des Arts et de la Mode, avec prise de contact avec administration et suivi des réalisations professionnel de l'institut",
-      image: '/images/esam.png',
-      tags: ['React', 'Node.js', 'Resend', 'TailwindCSS'],
-      demoUrl: 'https://esam.one',
-      githubUrl: 'https://github.com/benwins432233-eng/esam-v1',
-      status: 'completed',
-    },
+  useEffect(() => {
+    const refresh = () => setPortfolio(getPortfolioState());
+    window.addEventListener('portfolio-updated', refresh);
+    return () => window.removeEventListener('portfolio-updated', refresh);
+  }, []);
 
-    {
-      title: 'Jecosda',
-      description: 'Site web professionnel de nettoyage avec résservation client simple et rapide, tableau de bord administrateur moderne',
-      image: '/images/jecosda.png',
-      tags: ['TypeScript', 'Mysql', 'Resend', 'TailwindCSS'],
-      demoUrl: 'https://jecosda.vercel.app',
-      githubUrl: 'https://github.com/benwins432233-eng/Jecosda-1.0.1',
-      status: 'completed',
-    },
-
-    {
-      title: 'Dynamikbox',
-      description: 'Bibliothèque numérique avec lecteur intégré, paiments sécurisés et rapides, tableau de bord utilisateur et administrateur',
-      image: '/images/dynamikbox.png',
-      tags: ['React', 'MySql', 'FastAPI', 'TailwindCSS', 'Next.js', 'Service Worker'],
-      demoUrl: 'https://dynamikbox.space',
-      githubUrl: 'https://github.com/benwins432233-eng/Dynamikbox',
-      status: 'completed',
-    },
-
-    {
-      title: 'Truth Of News',
-      description: "Site d'actualité complètement refondue sur un architecture moderne et maîtrisée. Le projet a consisté à migrer une stack firebase vers un backend Node.js en TypeScript et une base de données relationnelle",
-      image: '/images/truth.png',
-      tags: ['TypeScript', 'MySql', 'Node.js', 'TailwindCSS', 'Next.js'],
-      demoUrl: 'https://truthofnews.vercel.app',
-      githubUrl: '#',
-      status: 'completed',
-    },
-
-    {
-      title: 'AfriNova',
-      description: "Site vitrine destiné à la mise en avant d'une entreprise de technologie visant la digitalisation des business locaux",
-      image: '/images/afrinova.png',
-      tags: ['Resend', 'TypeScript', 'Node.js', 'TailwindCSS', 'Next.js'],
-      demoUrl: 'https://afrinova-tech.vercel.app',
-      githubUrl: '#',
-      status: 'completed',
-    },
-  ];
+  const projects = portfolio.projects
+    .filter((project) => project.status === 'published')
+    .sort((a, b) => a.order - b.order);
 
   const inProgressProjects = [
     {
@@ -600,7 +560,15 @@ function ProjectsSection() {
               transition={{ duration: 0.5, delay: index * 0.1 }}
               className="group"
             >
-              <div className="glass-card rounded-2xl overflow-hidden">
+              <div
+                className="glass-card rounded-2xl overflow-hidden cursor-pointer"
+                onClick={() => setSelectedProject(project)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') setSelectedProject(project);
+                }}
+              >
                 {/* Project Image */}
                 <div className="relative h-56 overflow-hidden">
                   <motion.div
@@ -729,6 +697,43 @@ function ProjectsSection() {
           </div>
         </motion.div>
       </div>
+      <Dialog open={Boolean(selectedProject)} onOpenChange={(open) => !open && setSelectedProject(null)}>
+        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto p-0">
+          {selectedProject && (
+            <>
+              {selectedProject.image && (
+                <img src={selectedProject.image} alt={selectedProject.title} className="h-64 w-full object-cover" />
+              )}
+              <div className="p-6 sm:p-8">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl">{selectedProject.title}</DialogTitle>
+                  <DialogDescription className="text-base leading-relaxed">
+                    {selectedProject.description}
+                  </DialogDescription>
+                </DialogHeader>
+                {selectedProject.details && (
+                  <p className="mt-5 whitespace-pre-line leading-relaxed text-muted-foreground">
+                    {selectedProject.details}
+                  </p>
+                )}
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {selectedProject.tags.map((tag) => (
+                    <span key={tag} className="rounded-md bg-white/50 px-3 py-1 text-xs dark:bg-white/10">{tag}</span>
+                  ))}
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {selectedProject.demoUrl && (
+                    <a href={selectedProject.demoUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-gradient px-5 py-3 text-sm font-semibold text-white">Voir la démonstration</a>
+                  )}
+                  {selectedProject.githubUrl && selectedProject.githubUrl !== '#' && (
+                    <a href={selectedProject.githubUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border px-5 py-3 text-sm font-semibold">Code source</a>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -1021,6 +1026,10 @@ function Footer() {
 // Main App Component
 function App() {
   const [isDark, setIsDark] = useState(false);
+
+  if (window.location.pathname === '/administration') {
+    return <Admin />;
+  }
 
   useEffect(() => {
     // Check system preference
