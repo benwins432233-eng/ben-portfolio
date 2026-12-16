@@ -108,34 +108,27 @@ async function writeToDisk(record: StoredRecord): Promise<void> {
 export async function loadStoredRecord(): Promise<StoredRecord> {
   const kv = getKvConfig();
   if (kv) {
-    try {
-      const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
-        headers: { Authorization: `Bearer ${kv.token}` },
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { result?: string | null };
-        if (json.result) {
-          const parsed = JSON.parse(json.result) as StoredRecord;
-          const record: StoredRecord = {
-            ...parsed,
-            state: mergeStateWithDefaults(parsed.state),
-          };
-          memoryRecord = record;
-          return record;
-        }
-      }
-    } catch {
-      // fallback below
+    // KV est la seule source de vérité : en cas d'erreur, on échoue
+    // plutôt que de réécrire la base avec les valeurs par défaut.
+    const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
+      headers: { Authorization: `Bearer ${kv.token}` },
+    });
+    if (!res.ok) throw new Error(`Lecture KV impossible (${res.status})`);
+    const json = (await res.json()) as { result?: string | null };
+    if (json.result) {
+      let parsed = JSON.parse(json.result) as StoredRecord | string;
+      // Compatibilité avec un ancien enregistrement encodé deux fois
+      if (typeof parsed === "string") parsed = JSON.parse(parsed) as StoredRecord;
+      return { ...parsed, state: mergeStateWithDefaults(parsed.state) };
     }
+  } else {
+    const disk = await readFromDisk();
+    if (disk) {
+      memoryRecord = disk;
+      return disk;
+    }
+    if (memoryRecord) return memoryRecord;
   }
-
-  const disk = await readFromDisk();
-  if (disk) {
-    memoryRecord = disk;
-    return disk;
-  }
-
-  if (memoryRecord) return memoryRecord;
 
   const initial = createInitialRecord();
   await saveStoredRecord(initial);
@@ -147,24 +140,22 @@ export async function saveStoredRecord(record: StoredRecord): Promise<void> {
     ...record,
     updatedAt: new Date().toISOString(),
   };
-  memoryRecord = nextRecord;
 
   const kv = getKvConfig();
   if (kv) {
-    try {
-      await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${kv.token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(JSON.stringify(nextRecord)),
-      });
-    } catch {
-      // keep disk/memory fallback
-    }
+    const res = await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(nextRecord),
+    });
+    if (!res.ok) throw new Error(`Écriture KV impossible (${res.status})`);
+    return;
   }
 
+  memoryRecord = nextRecord;
   await writeToDisk(nextRecord);
 }
 
