@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { MediaItem } from "@/lib/portfolioStore";
-import { fileToOptimizedDataUrl } from "./mediaUtils";
+import { uploadMediaFile } from "./mediaUtils";
 
 interface MediaPickerButtonProps {
   media: MediaItem[];
@@ -30,6 +30,7 @@ export function MediaPickerButton({
 }: MediaPickerButtonProps) {
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const uploadInputId = useId();
 
   const filtered = media.filter((item) =>
@@ -41,7 +42,8 @@ export function MediaPickerButton({
     if (!file) return;
     setUploading(true);
     try {
-      const result = await fileToOptimizedDataUrl(file);
+      setUploadError("");
+      const result = await uploadMediaFile(file);
       const item: MediaItem = {
         id: crypto.randomUUID(),
         name: file.name.replace(/\.[^.]+$/, ""),
@@ -54,6 +56,8 @@ export function MediaPickerButton({
       onAddMedia(item);
       onSelect(item.url);
       setOpen(false);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Téléversement impossible.");
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -76,13 +80,13 @@ export function MediaPickerButton({
           </DialogHeader>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed p-4">
             <div className="text-sm text-muted-foreground">
-              Importer un nouveau fichier ({acceptType === "document" ? "PDF, DOCX..." : "PNG, JPG, WebP, SVG"})
+              Importer un nouveau fichier ({acceptType === "document" ? "PDF" : "images"})
             </div>
             <div>
               <input
                 id={uploadInputId}
                 type="file"
-                accept={acceptType === "document" ? ".pdf,.doc,.docx" : acceptType === "image" ? "image/*" : "*"}
+                accept={acceptType === "document" ? ".pdf,application/pdf" : acceptType === "image" ? "image/*" : "image/*,.pdf,application/pdf"}
                 className="sr-only"
                 onChange={handleUpload}
               />
@@ -94,6 +98,8 @@ export function MediaPickerButton({
               </Button>
             </div>
           </div>
+
+          {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
 
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">

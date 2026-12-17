@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { findPortfolioRecord, initializePortfolioDatabase, insertPortfolioRecord, savePortfolioRecord } from "./_db.js";
 import {
   defaultState,
   portfolioStateSchema,
@@ -105,22 +106,58 @@ async function writeToDisk(record: StoredRecord): Promise<void> {
   }
 }
 
+async function readLegacyKvRecord(): Promise<StoredRecord | null> {
+  const kv = getKvConfig();
+  if (!kv) return null;
+
+  const res = await fetch(\`\${kv.url}/get/\${encodeURIComponent(KV_KEY)}\`, {
+    headers: { Authorization: \`Bearer \${kv.token}\` },
+  });
+  if (!res.ok) throw new Error(\`Lecture de l'ancien stockage impossible (\${res.status})\`);
+  const json = (await res.json()) as { result?: string | null };
+  if (!json.result) return null;
+
+  let parsed = JSON.parse(json.result) as StoredRecord | string;
+  if (typeof parsed === "string") parsed = JSON.parse(parsed) as StoredRecord;
+  if (!parsed.passwordHash || !parsed.passwordSalt || !parsed.sessionSecret) return null;
+
+  return {
+    ...parsed,
+    state: mergeStateWithDefaults(parsed.state),
+    updatedAt: parsed.updatedAt || new Date().toISOString(),
+  };
+}
+
 export async function loadStoredRecord(): Promise<StoredRecord> {
+  if (process.env.TIDB_DATABASE_URL) {
+    await initializePortfolioDatabase();
+
+    const existing = await findPortfolioRecord();
+    if (existing) {
+      return { ...existing, state: mergeStateWithDefaults(existing.state) };
+    }
+
+    // One-time migration from the previous Upstash/Vercel KV store or local disk.
+    const legacy = (await readLegacyKvRecord()) || (await readFromDisk());
+    if (!legacy && process.env.NODE_ENV === "production" && !process.env.ADMIN_DEFAULT_PASSWORD) {
+      throw new Error("ADMIN_DEFAULT_PASSWORD doit être configuré avant l'initialisation de TiDB.");
+    }
+
+    const initial = legacy || createInitialRecord();
+    await insertPortfolioRecord(initial);
+    const migrated = await findPortfolioRecord();
+    if (!migrated) throw new Error("Initialisation de l'enregistrement TiDB impossible.");
+    return { ...migrated, state: mergeStateWithDefaults(migrated.state) };
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("TIDB_DATABASE_URL est requis en production. Configurez TiDB Cloud avant le déploiement.");
+  }
+
   const kv = getKvConfig();
   if (kv) {
-    // KV est la seule source de vérité : en cas d'erreur, on échoue
-    // plutôt que de réécrire la base avec les valeurs par défaut.
-    const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
-      headers: { Authorization: `Bearer ${kv.token}` },
-    });
-    if (!res.ok) throw new Error(`Lecture KV impossible (${res.status})`);
-    const json = (await res.json()) as { result?: string | null };
-    if (json.result) {
-      let parsed = JSON.parse(json.result) as StoredRecord | string;
-      // Compatibilité avec un ancien enregistrement encodé deux fois
-      if (typeof parsed === "string") parsed = JSON.parse(parsed) as StoredRecord;
-      return { ...parsed, state: mergeStateWithDefaults(parsed.state) };
-    }
+    const legacy = await readLegacyKvRecord();
+    if (legacy) return legacy;
   } else {
     const disk = await readFromDisk();
     if (disk) {
@@ -134,31 +171,39 @@ export async function loadStoredRecord(): Promise<StoredRecord> {
   await saveStoredRecord(initial);
   return initial;
 }
-
 export async function saveStoredRecord(record: StoredRecord): Promise<void> {
   const nextRecord: StoredRecord = {
     ...record,
     updatedAt: new Date().toISOString(),
   };
 
+  if (process.env.TIDB_DATABASE_URL) {
+    await initializePortfolioDatabase();
+    await savePortfolioRecord(nextRecord);
+    return;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("TIDB_DATABASE_URL est requis en production.");
+  }
+
   const kv = getKvConfig();
   if (kv) {
-    const res = await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
+    const res = await fetch(\`\${kv.url}/set/\${encodeURIComponent(KV_KEY)}\`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${kv.token}`,
+        Authorization: \`Bearer \${kv.token}\`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(nextRecord),
     });
-    if (!res.ok) throw new Error(`Écriture KV impossible (${res.status})`);
+    if (!res.ok) throw new Error(\`Écriture KV impossible (\${res.status})\`);
     return;
   }
 
   memoryRecord = nextRecord;
   await writeToDisk(nextRecord);
 }
-
 export function verifyPasswordAgainstRecord(password: string, record: StoredRecord): boolean {
   const candidate = Buffer.from(hashPassword(password, record.passwordSalt), "hex");
   const expected = Buffer.from(record.passwordHash, "hex");

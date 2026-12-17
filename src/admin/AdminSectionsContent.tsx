@@ -28,7 +28,7 @@ import {
 import type { AdminSectionProps } from "./AdminCoreSections";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MediaPickerButton } from "./MediaPickerModal";
-import { fileToOptimizedDataUrl } from "./mediaUtils";
+import { uploadMediaFile } from "./mediaUtils";
 
 export function ArticlesAdminSection({ state, onUpdate }: AdminSectionProps) {
   const [editing, setEditing] = useState<Article | null>(null);
@@ -624,6 +624,8 @@ export function MediaAdminSection({ state, onUpdate }: AdminSectionProps) {
   const [filter, setFilter] = useState<"all" | "image" | "document">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const fileInputId = useId();
 
   const addMediaByUrl = (event: React.FormEvent) => {
@@ -646,21 +648,29 @@ export function MediaAdminSection({ state, onUpdate }: AdminSectionProps) {
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
-    const created: MediaItem[] = [];
-    for (const file of Array.from(files)) {
-      const processed = await fileToOptimizedDataUrl(file);
-      created.push({
-        id: crypto.randomUUID(),
-        name: file.name.replace(/\.[^.]+$/, ""),
-        url: processed.url,
-        type: processed.type,
-        mimeType: file.type || "application/octet-stream",
-        sizeLabel: processed.sizeLabel,
-        createdAt: new Date().toISOString(),
-      });
+    setUploading(true);
+    setUploadError("");
+    try {
+      const created: MediaItem[] = [];
+      for (const file of Array.from(files)) {
+        const uploaded = await uploadMediaFile(file);
+        created.push({
+          id: crypto.randomUUID(),
+          name: file.name.replace(/\.[^.]+$/, ""),
+          url: uploaded.url,
+          type: uploaded.type,
+          mimeType: uploaded.mimeType,
+          sizeLabel: uploaded.sizeLabel,
+          createdAt: new Date().toISOString(),
+        });
+      }
+      onUpdate((prev) => ({ ...prev, media: [...created, ...prev.media] }));
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Téléversement impossible.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
     }
-    onUpdate((prev) => ({ ...prev, media: [...created, ...prev.media] }));
-    event.target.value = "";
   };
 
   const copyUrl = async (item: MediaItem) => {
@@ -685,18 +695,20 @@ export function MediaAdminSection({ state, onUpdate }: AdminSectionProps) {
             id={fileInputId}
             type="file"
             multiple
-            accept="image/*,.pdf,.doc,.docx"
+            accept="image/*,.pdf,application/pdf"
             className="sr-only"
             onChange={handleFileUpload}
           />
-          <Button asChild>
+          <Button asChild disabled={uploading}>
             <label htmlFor={fileInputId} className="cursor-pointer">
               <Upload className="mr-1.5 h-4 w-4" />
-              Téléverser des fichiers
+              {uploading ? "Téléversement..." : "Téléverser des fichiers"}
             </label>
           </Button>
         </div>
       </div>
+
+      {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
 
       <form
         onSubmit={addMediaByUrl}
