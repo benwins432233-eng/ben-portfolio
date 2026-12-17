@@ -38,7 +38,7 @@ function getPool(): Pool {
 export async function initializePortfolioDatabase(): Promise<void> {
   if (!schemaReady) {
     schemaReady = getPool()
-      .query(\`CREATE TABLE IF NOT EXISTS portfolio_records (
+      .query(`CREATE TABLE IF NOT EXISTS portfolio_records (
         id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
         state JSON NOT NULL,
         password_salt VARCHAR(64) NOT NULL,
@@ -46,7 +46,7 @@ export async function initializePortfolioDatabase(): Promise<void> {
         session_secret VARCHAR(128) NOT NULL,
         updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
           ON UPDATE CURRENT_TIMESTAMP(3)
-      )\`)
+      )`)
       .then(() => undefined)
       .catch((error) => {
         schemaReady = null;
@@ -80,9 +80,9 @@ export async function findPortfolioRecord(): Promise<StoredRecord | null> {
 
 export async function insertPortfolioRecord(record: StoredRecord): Promise<void> {
   await getPool().execute(
-    \`INSERT IGNORE INTO portfolio_records
+    `INSERT IGNORE INTO portfolio_records
       (id, state, password_salt, password_hash, session_secret)
-     VALUES (1, CAST(? AS JSON), ?, ?, ?)\`,
+     VALUES (1, CAST(? AS JSON), ?, ?, ?)`,
     [
       JSON.stringify(record.state),
       record.passwordSalt,
@@ -94,12 +94,12 @@ export async function insertPortfolioRecord(record: StoredRecord): Promise<void>
 
 export async function savePortfolioRecord(record: StoredRecord): Promise<void> {
   const [result] = await getPool().execute(
-    \`UPDATE portfolio_records
+    `UPDATE portfolio_records
        SET state = CAST(? AS JSON),
            password_salt = ?,
            password_hash = ?,
            session_secret = ?
-     WHERE id = 1\`,
+     WHERE id = 1`,
     [
       JSON.stringify(record.state),
       record.passwordSalt,

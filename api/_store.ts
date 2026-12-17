@@ -110,10 +110,10 @@ async function readLegacyKvRecord(): Promise<StoredRecord | null> {
   const kv = getKvConfig();
   if (!kv) return null;
 
-  const res = await fetch(\`\${kv.url}/get/\${encodeURIComponent(KV_KEY)}\`, {
-    headers: { Authorization: \`Bearer \${kv.token}\` },
+  const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
+    headers: { Authorization: `Bearer ${kv.token}` },
   });
-  if (!res.ok) throw new Error(\`Lecture de l'ancien stockage impossible (\${res.status})\`);
+  if (!res.ok) throw new Error(`Lecture de l'ancien stockage impossible (${res.status})`);
   const json = (await res.json()) as { result?: string | null };
   if (!json.result) return null;
 
@@ -189,15 +189,15 @@ export async function saveStoredRecord(record: StoredRecord): Promise<void> {
 
   const kv = getKvConfig();
   if (kv) {
-    const res = await fetch(\`\${kv.url}/set/\${encodeURIComponent(KV_KEY)}\`, {
+    const res = await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
       method: "POST",
       headers: {
-        Authorization: \`Bearer \${kv.token}\`,
+        Authorization: `Bearer ${kv.token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(nextRecord),
     });
-    if (!res.ok) throw new Error(\`Écriture KV impossible (\${res.status})\`);
+    if (!res.ok) throw new Error(`Écriture KV impossible (${res.status})`);
     return;
   }
 

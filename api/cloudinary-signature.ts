@@ -36,9 +36,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const timestamp = Math.floor(Date.now() / 1000);
     const publicId = resourceType === "raw" ? `${crypto.randomUUID()}.pdf` : crypto.randomUUID();
     const paramsToSign = [
-      \`folder=\${CLOUDINARY_FOLDER}\`,
-      \`public_id=\${publicId}\`,
-      \`timestamp=\${timestamp}\`,
+      `folder=${CLOUDINARY_FOLDER}`,
+      `public_id=${publicId}`,
+      `timestamp=${timestamp}`,
     ].join("&");
     const signature = crypto
       .createHash("sha1")

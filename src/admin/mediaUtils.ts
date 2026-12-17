@@ -17,7 +17,7 @@ interface CloudinarySignature {
 
 function formatFileSize(bytes: number): string {
   const sizeKb = Math.max(1, Math.round(bytes / 1024));
-  return sizeKb > 1024 ? \`\${(sizeKb / 1024).toFixed(1)} Mo\` : \`\${sizeKb} Ko\`;
+  return sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} Mo` : `${sizeKb} Ko`;
 }
 
 export async function uploadMediaFile(file: File): Promise<UploadedMedia> {
@@ -55,7 +55,7 @@ export async function uploadMediaFile(file: File): Promise<UploadedMedia> {
   form.append("public_id", signaturePayload.publicId);
 
   const uploadResponse = await fetch(
-    \`https://api.cloudinary.com/v1_1/\${signaturePayload.cloudName}/\${signaturePayload.resourceType}/upload\`,
+    `https://api.cloudinary.com/v1_1/${signaturePayload.cloudName}/${signaturePayload.resourceType}/upload`,
     { method: "POST", body: form }
   );
   const uploaded = await uploadResponse.json() as {
