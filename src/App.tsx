@@ -1330,7 +1330,7 @@ function ContactSection({ portfolio }: { portfolio: PortfolioState }) {
             {settings.contactHeadline || "Travaillons ensemble"}
           </h2>
           <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-            Vous avez un projet en tête ? N'hésitez pas à me contacter, je serai ravi d'en discuter avec vous.
+            Vous avez une idée, un projet ou une activité à développer ? Décrivez-moi votre besoin. Je vous répondrai dans les meilleurs délais.
           </p>
         </motion.div>
 
@@ -1425,7 +1425,7 @@ function ContactSection({ portfolio }: { portfolio: PortfolioState }) {
                 </button>
               </motion.div>
             ) : (
-              <form onSubmit={handleSubmit} className="glass-card space-y-6 rounded-2xl p-8">
+              <form onSubmit={handleSubmit} className="glass-card space-y-5 rounded-2xl border border-border/60 bg-card/80 p-6 shadow-xl shadow-black/5 backdrop-blur-xl sm:p-8">
                 <input
                   type="text"
                   name="website"
@@ -1437,8 +1437,8 @@ function ContactSection({ portfolio }: { portfolio: PortfolioState }) {
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                 />
 
-                <div>
-                  <label htmlFor="contact-name" className="mb-2 block text-sm font-medium">
+                <div className="space-y-2">
+                  <label htmlFor="contact-name" className="block text-sm font-semibold">
                     Nom complet
                   </label>
                   <Input
@@ -1446,61 +1446,64 @@ function ContactSection({ portfolio }: { portfolio: PortfolioState }) {
                     name="name"
                     type="text"
                     autoComplete="name"
-                    placeholder="Votre nom"
+                    placeholder="Ex. : Jean Dupont"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     required
-                    className="border-white/30 bg-white/50 dark:border-white/10 dark:bg-white/5"
+                    className="h-12 rounded-xl border-border/70 bg-background/70 px-4 shadow-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-primary"
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="contact-whatsapp" className="mb-2 block text-sm font-medium">
-                    Contact WhatsApp
+                <div className="space-y-2">
+                  <label htmlFor="contact-whatsapp" className="block text-sm font-semibold">
+                    Numéro WhatsApp
                   </label>
                   <Input
                     id="contact-whatsapp"
                     name="whatsapp"
                     type="tel"
                     autoComplete="tel"
-                    placeholder="+229 00 00 00 00"
+                    placeholder="+229 XX XX XX XX"
                     value={formData.whatsapp}
                     onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
                     required
-                    className="border-white/30 bg-white/50 dark:border-white/10 dark:bg-white/5"
+                    className="h-12 rounded-xl border-border/70 bg-background/70 px-4 shadow-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-primary"
                   />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Pour faciliter nos échanges si nécessaire.
+                  </p>
                 </div>
 
-                <div>
-                  <label htmlFor="contact-email" className="mb-2 block text-sm font-medium">
-                    Adresse email
+                <div className="space-y-2">
+                  <label htmlFor="contact-email" className="block text-sm font-semibold">
+                    Adresse e-mail
                   </label>
                   <Input
                     id="contact-email"
                     name="email"
                     type="email"
                     autoComplete="email"
-                    placeholder="votre@email.com"
+                    placeholder="vous@exemple.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
-                    className="border-white/30 bg-white/50 dark:border-white/10 dark:bg-white/5"
+                    className="h-12 rounded-xl border-border/70 bg-background/70 px-4 shadow-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-primary"
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="contact-message" className="mb-2 block text-sm font-medium">
-                    Message
+                <div className="space-y-2">
+                  <label htmlFor="contact-message" className="block text-sm font-semibold">
+                    Parlez-moi de votre projet
                   </label>
                   <Textarea
                     id="contact-message"
                     name="message"
-                    placeholder="Décrivez votre projet..."
+                    placeholder="Décrivez votre activité, votre idée ou le problème que vous souhaitez résoudre..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     required
                     rows={5}
-                    className="resize-none border-white/30 bg-white/50 dark:border-white/10 dark:bg-white/5"
+                    className="min-h-32 resize-y rounded-xl border-border/70 bg-background/70 px-4 py-3 shadow-sm transition-colors placeholder:text-muted-foreground/60 focus-visible:border-primary"
                   />
                 </div>
 
@@ -1525,11 +1528,15 @@ function ContactSection({ portfolio }: { portfolio: PortfolioState }) {
                     />
                   ) : (
                     <>
-                      Envoyer le message
+                      Envoyer ma demande
                       <Send className="h-5 w-5" />
                     </>
                   )}
                 </motion.button>
+                <p className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+                  <span aria-hidden="true">🔒</span>
+                  Vos informations restent confidentielles.
+                </p>
               </form>
             )}
           </motion.div>
