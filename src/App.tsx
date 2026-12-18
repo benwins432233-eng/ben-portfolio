@@ -76,12 +76,50 @@ function Navigation({
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("accueil");
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    const updateScrollState = () => {
+      const scrollableHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setIsScrolled(window.scrollY > 50);
+      setScrollProgress(
+        scrollableHeight > 0
+          ? Math.min(100, Math.max(0, (window.scrollY / scrollableHeight) * 100))
+          : 0
+      );
+    };
+
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+
+    const sectionElements = navLinks
+      .map((link) => document.getElementById(link.href.slice(1)))
+      .filter((section): section is HTMLElement => section !== null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleSections = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visibleSections[0]) setActiveSection(visibleSections[0].target.id);
+      },
+      {
+        rootMargin: "-20% 0px -60% 0px",
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+      }
+    );
+
+    sectionElements.forEach((section) => observer.observe(section));
+
+    return () => {
+      window.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+      observer.disconnect();
+    };
+  }, [portfolio]);
 
   const { sections } = portfolio;
   const navLinks = [
@@ -113,7 +151,21 @@ function Navigation({
   ].filter((link) => link.show);
 
   return (
-    <motion.nav
+    <>
+      <div
+        className="fixed left-0 right-0 top-0 z-[60] h-1 bg-foreground/10"
+        role="progressbar"
+        aria-label="Progression de lecture"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(scrollProgress)}
+      >
+        <div
+          className="bg-gradient h-full origin-left transition-transform duration-100"
+          style={{ transform: `scaleX(${scrollProgress / 100})` }}
+        />
+      </div>
+      <motion.nav
       aria-label="Navigation principale"
       initial={{ y: -100 }}
       animate={{ y: 0 }}
@@ -138,11 +190,23 @@ function Navigation({
               <motion.a
                 key={link.href}
                 href={link.href}
-                className="group relative text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
+                aria-current={activeSection === link.href.slice(1) ? "location" : undefined}
+                onClick={() => setActiveSection(link.href.slice(1))}
+                className={`group relative text-sm font-medium transition-colors hover:text-foreground ${
+                  activeSection === link.href.slice(1)
+                    ? "text-foreground"
+                    : "text-foreground/65"
+                }`}
                 whileHover={{ y: -2 }}
               >
                 {link.label}
-                <span className="bg-gradient absolute -bottom-1 left-0 h-0.5 w-0 transition-all duration-300 group-hover:w-full" />
+                <span
+                  className={`bg-gradient absolute -bottom-1 left-0 h-0.5 transition-all duration-300 ${
+                    activeSection === link.href.slice(1)
+                      ? "w-full"
+                      : "w-0 group-hover:w-full"
+                  }`}
+                />
               </motion.a>
             ))}
 
@@ -198,17 +262,29 @@ function Navigation({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="block rounded-lg px-4 py-3 font-medium transition-colors hover:bg-white/10 dark:hover:bg-white/5"
+                  onClick={() => {
+                    setActiveSection(link.href.slice(1));
+                    setIsMobileMenuOpen(false);
+                  }}
+                  aria-current={activeSection === link.href.slice(1) ? "location" : undefined}
+                  className={`relative block rounded-lg px-4 py-3 font-medium transition-colors hover:bg-white/10 dark:hover:bg-white/5 ${
+                    activeSection === link.href.slice(1)
+                      ? "bg-primary/10 text-foreground"
+                      : "text-foreground/75"
+                  }`}
                 >
                   {link.label}
+                  {activeSection === link.href.slice(1) && (
+                    <span className="bg-gradient absolute bottom-2 left-0 top-2 w-0.5 rounded-full" />
+                  )}
                 </motion.a>
               ))}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+      </motion.nav>
+    </>
   );
 }
 
