@@ -6,6 +6,8 @@ import {
   BriefcaseBusiness,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Crown,
   Download,
@@ -101,6 +103,11 @@ function Navigation({
       href: "#articles",
       label: "Articles",
       show: sections.articles && portfolio.articles.some((a) => a.status === "published"),
+    },
+    {
+      href: "#temoignages",
+      label: "Témoignages",
+      show: portfolio.testimonials.some((t) => t.visible),
     },
     { href: "#contact", label: "Contact", show: sections.contact },
   ].filter((link) => link.show);
@@ -1231,40 +1238,118 @@ function TestimonialsSection({ portfolio }: { portfolio: PortfolioState }) {
   const testimonials = portfolio.testimonials
     .filter((t) => t.visible)
     .sort((a, b) => a.order - b.order);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex((current) => (testimonials.length ? current % testimonials.length : 0));
+  }, [testimonials.length]);
+
+  useEffect(() => {
+    if (testimonials.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % testimonials.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [testimonials.length]);
 
   if (testimonials.length === 0) return null;
 
+  const activeTestimonial = testimonials[activeIndex];
+  const showPrevious = () =>
+    setActiveIndex((current) => (current - 1 + testimonials.length) % testimonials.length);
+  const showNext = () =>
+    setActiveIndex((current) => (current + 1) % testimonials.length);
+
   return (
-    <section id="temoignages" className="py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="temoignages" className="relative overflow-hidden py-24">
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="bg-gradient absolute top-1/2 left-1/2 h-[360px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-10 blur-[140px]" />
+      </div>
+      <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
           <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-sm">
             Témoignages
           </Badge>
-          <h2 className="text-3xl font-bold sm:text-4xl">
-            Retours de <span className="text-gradient">collaboration</span>
+          <h2 className="mb-4 text-3xl font-bold sm:text-4xl lg:text-5xl">
+            Ce que les gens <span className="text-gradient">disent de moi</span>
           </h2>
+          <p className="mx-auto max-w-2xl text-muted-foreground">
+            Quelques retours de personnes avec qui j'ai eu le plaisir de collaborer.
+          </p>
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {testimonials.map((t) => (
-            <div key={t.id} className="glass-card flex flex-col justify-between rounded-2xl p-6">
-              <div>
-                <Quote className="mb-4 h-6 w-6 text-primary" />
-                <p className="text-sm leading-relaxed text-muted-foreground">« {t.quote} »</p>
-              </div>
-              <div className="mt-6 flex items-center gap-3 border-t pt-4">
-                {t.avatar && (
-                  <img src={t.avatar} alt={t.author} className="h-10 w-10 rounded-full object-cover" />
+
+        <div className="glass-card relative overflow-hidden rounded-3xl border border-border/60 bg-card/70 p-7 shadow-xl shadow-black/5 backdrop-blur-xl sm:p-12">
+          <Quote className="mb-6 h-9 w-9 text-primary/80" />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTestimonial.id}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              aria-live="polite"
+            >
+              <p className="text-lg leading-relaxed text-foreground sm:text-xl">
+                « {activeTestimonial.quote} »
+              </p>
+              <div className="mt-8 flex items-center gap-4 border-t border-border/70 pt-6">
+                {activeTestimonial.avatar ? (
+                  <img
+                    src={activeTestimonial.avatar}
+                    alt={activeTestimonial.author}
+                    className="h-14 w-14 rounded-full border border-border object-cover"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient text-lg font-bold text-white">
+                    {activeTestimonial.author.charAt(0).toUpperCase()}
+                  </div>
                 )}
                 <div>
-                  <p className="text-sm font-semibold">{t.author}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {[t.role, t.company].filter(Boolean).join(" · ")}
-                  </p>
+                  <p className="font-semibold">{activeTestimonial.author}</p>
+                  {(activeTestimonial.role || activeTestimonial.company) && (
+                    <p className="text-sm text-muted-foreground">
+                      {[activeTestimonial.role, activeTestimonial.company].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                 </div>
               </div>
+            </motion.div>
+          </AnimatePresence>
+
+          {testimonials.length > 1 && (
+            <div className="mt-8 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2" aria-label="Position dans les témoignages">
+                {testimonials.map((testimonial, index) => (
+                  <button
+                    key={testimonial.id}
+                    type="button"
+                    onClick={() => setActiveIndex(index)}
+                    aria-label={`Afficher le témoignage ${index + 1}`}
+                    aria-current={index === activeIndex ? "true" : undefined}
+                    className={`h-2.5 rounded-full transition-all ${index === activeIndex ? "w-8 bg-primary" : "w-2.5 bg-muted-foreground/30 hover:bg-muted-foreground/60"}`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={showPrevious}
+                  aria-label="Témoignage précédent"
+                  className="rounded-full border border-border p-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={showNext}
+                  aria-label="Témoignage suivant"
+                  className="rounded-full border border-border p-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </section>
@@ -1683,7 +1768,7 @@ function PublicPortfolio() {
         {portfolio.sections.journey && <JourneySection portfolio={portfolio} />}
         {portfolio.sections.certifications && <CertificationsSection portfolio={portfolio} />}
         {portfolio.sections.articles && <ArticlesSection portfolio={portfolio} />}
-        {portfolio.sections.testimonials && <TestimonialsSection portfolio={portfolio} />}
+        {portfolio.testimonials.some((t) => t.visible) && <TestimonialsSection portfolio={portfolio} />}
         {portfolio.sections.contact && <ContactSection portfolio={portfolio} />}
       </main>
       <Footer portfolio={portfolio} />
