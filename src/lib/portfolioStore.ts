@@ -275,15 +275,28 @@ export function trackPortfolioEvent(payload: {
   source?: string;
 }): void {
   if (typeof window === "undefined") return;
-  try {
+
+  // Analytics are non-critical: keep their database round-trip away from the
+  // initial render and other user-facing network requests.
+  const send = () => {
     void fetch("/api/portfolio", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       keepalive: true,
+    }).catch(() => {
+      // Analytics must never affect the public experience.
     });
-  } catch {
-    // ignore analytics errors
+  };
+
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+  };
+
+  if (idleWindow.requestIdleCallback) {
+    idleWindow.requestIdleCallback(send, { timeout: 2500 });
+  } else {
+    window.setTimeout(send, 900);
   }
 }
 
