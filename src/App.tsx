@@ -462,8 +462,6 @@ function HeroSection({ portfolio }: { portfolio: PortfolioState }) {
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               >
                 <img
-                  loading="lazy"
-                  decoding="async"
                   src={profile.avatar || "/images/profile.png"}
                   alt={profile.name}
                   loading="eager"
