@@ -262,9 +262,21 @@ function Navigation({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  onClick={() => {
-                    setActiveSection(link.href.slice(1));
+                  onClick={(event) => {
+                    event.preventDefault();
+                    const targetId = link.href.slice(1);
+                    const target = document.getElementById(targetId);
+
+                    setActiveSection(targetId);
                     setIsMobileMenuOpen(false);
+                    window.history.pushState(null, "", link.href);
+
+                    // Let the mobile menu start closing before measuring the target.
+                    window.setTimeout(() => {
+                      if (!target) return;
+                      const top = target.getBoundingClientRect().top + window.scrollY - 80;
+                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                    }, 80);
                   }}
                   aria-current={activeSection === link.href.slice(1) ? "location" : undefined}
                   className={`relative block rounded-lg px-4 py-3 font-medium transition-colors hover:bg-white/10 dark:hover:bg-white/5 ${
