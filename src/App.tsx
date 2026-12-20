@@ -462,8 +462,13 @@ function HeroSection({ portfolio }: { portfolio: PortfolioState }) {
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={profile.avatar || "/images/profile.png"}
                   alt={profile.name}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               </motion.div>
@@ -762,6 +767,8 @@ function SkillsSection({ portfolio }: { portfolio: PortfolioState }) {
                           <div className="flex items-center gap-2.5">
                             {skill.logoUrl ? (
                               <img
+                  loading="lazy"
+                  decoding="async"
                                 src={skill.logoUrl}
                                 alt=""
                                 className="h-6 w-6 rounded object-cover"
@@ -867,6 +874,8 @@ function ProjectsSection({
               >
                 <div className="relative h-56 overflow-hidden">
                   <motion.img
+                    loading="lazy"
+                    decoding="async"
                     src={project.image || "/images/project-1.jpg"}
                     alt={project.title}
                     className="h-full w-full object-cover"
@@ -994,6 +1003,8 @@ function ProjectsSection({
             <>
               {selectedProject.image && (
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={selectedProject.image}
                   alt={selectedProject.title}
                   className="h-64 w-full object-cover sm:h-72"
@@ -1198,6 +1209,8 @@ function CertificationsSection({ portfolio }: { portfolio: PortfolioState }) {
             <div key={cert.id} className="glass-card flex flex-col rounded-2xl p-6">
               {cert.image && (
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={cert.image}
                   alt={cert.title}
                   className="mb-4 h-36 w-full rounded-xl object-cover"
@@ -1259,6 +1272,8 @@ function ArticlesSection({ portfolio }: { portfolio: PortfolioState }) {
             >
               {article.coverImage ? (
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={article.coverImage}
                   alt={article.title}
                   className="h-44 w-full object-cover"
@@ -1294,6 +1309,8 @@ function ArticlesSection({ portfolio }: { portfolio: PortfolioState }) {
               </DialogHeader>
               {selectedArticle.coverImage && (
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={selectedArticle.coverImage}
                   alt={selectedArticle.title}
                   className="h-60 w-full rounded-xl object-cover"
@@ -1371,6 +1388,8 @@ function TestimonialsSection({ portfolio }: { portfolio: PortfolioState }) {
               <div className="mt-8 flex items-center gap-4 border-t border-border/70 pt-6">
                 {activeTestimonial.avatar ? (
                   <img
+                  loading="lazy"
+                  decoding="async"
                     src={activeTestimonial.avatar}
                     alt={activeTestimonial.author}
                     className="h-14 w-14 rounded-full border border-border object-cover"
